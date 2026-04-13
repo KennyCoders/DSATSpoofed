@@ -1,0 +1,803 @@
+Here is the updated, standalone version. I have completely removed the seed data from your previous prompt. **100% of the data is now fictional**, using generic corporate terms, fake names, and synthesized feedback to ensure total privacy. 
+
+The application automatically generates **40 unique records** every time you refresh the page so you can thoroughly test the interactive elements.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quality Insights Platform - Demo Version</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { background-color: #f8fafc; font-family: 'Inter', sans-serif; color: #1e293b; }
+        .d-none { display: none !important; }
+        
+        /* Card Styling */
+        .card { 
+            background: white; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            display: flex; 
+            flex-direction: column;
+            overflow: hidden;
+            height: 100%; 
+        }
+        .card-header { padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fff; flex-shrink: 0; }
+        .card-title { font-size: 0.85rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.02em; }
+        .card-body { padding: 0.75rem; flex-grow: 1; position: relative; min-height: 0; }
+
+        /* Chart Containers */
+        .chart-box { position: relative; height: 100%; width: 100%; }
+        .chart-box-short { position: relative; height: 100%; width: 100%; min-height: 180px; }
+        
+        /* Filters */
+        .filter-select { 
+            width: 100%; padding: 0.4rem; border: 1px solid #cbd5e1; border-radius: 4px; 
+            font-size: 0.8rem; background-color: #f8fafc; transition: all 0.2s;
+        }
+        
+        /* Table */
+        .table-container { overflow-x: auto; max-height: 500px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8rem; }
+        th { background: #f8fafc; padding: 10px; text-align: left; font-weight: 600; color: #475569; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        tr:hover { background-color: #f8fafc; cursor: pointer; }
+
+        /* Modal */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); z-index: 60; display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 90%; max-width: 900px; max-height: 90vh; border-radius: 12px; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Case Detail Modal -->
+    <div id="caseModal" class="modal-backdrop d-none">
+        <div class="modal-content">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white z-20">
+                <div class="flex items-center gap-3">
+                    <span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-xs font-bold" id="modalRef">REF</span>
+                    <span class="text-sm text-slate-400" id="modalDate">Date</span>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-rose-500"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <div class="bg-slate-50 p-3 rounded border border-slate-100 text-sm">
+                        <div class="grid grid-cols-2 gap-y-2">
+                            <span class="text-slate-500">Agent:</span> <span class="font-medium text-slate-800" id="modalAgent">-</span>
+                            <span class="text-slate-500">Hub:</span> <span class="font-medium text-slate-800" id="modalHub">-</span>
+                            <span class="text-slate-500">License:</span> <span class="font-medium text-slate-800" id="modalLicense">-</span>
+                            <span class="text-slate-500">Category:</span> <span class="font-medium text-slate-800" id="modalCat">-</span>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded border border-blue-100 text-sm">
+                         <div class="grid grid-cols-2 gap-y-2">
+                            <span class="text-slate-500">Driver:</span> <span class="font-medium text-blue-700" id="modalDriver">-</span>
+                            <span class="text-slate-500">Action:</span> <span class="font-medium text-blue-700" id="modalAction">-</span>
+                            <span class="text-slate-500">Severity:</span> <span class="font-medium text-blue-700" id="modalSeverity">-</span>
+                            <span class="text-slate-500">Channel:</span> <span class="font-medium text-blue-700" id="modalChannel">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-500 uppercase mb-1">Feedback</h4>
+                        <div class="p-3 bg-white border border-slate-200 rounded text-sm text-slate-700 italic" id="modalFeedback"></div>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-500 uppercase mb-1">QA Comments</h4>
+                        <div class="p-3 bg-white border border-slate-200 rounded text-sm text-slate-600" id="modalComments"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboardApp" class="flex-grow flex flex-col h-full">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 h-14 flex-none px-4 flex items-center justify-between z-30">
+            <h1 class="font-bold text-slate-700 text-base flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-indigo-600"></i> Quality Insights (Mock Data Mode)
+            </h1>
+
+            <!-- Month Navigator -->
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded p-1 ml-6">
+                <button onclick="changeMonth(-1)" class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200 text-slate-500 transition"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+                <span id="monthDisplay" class="text-xs font-bold text-slate-700 min-w-[85px] text-center">All Months</span>
+                <button onclick="changeMonth(1)" class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200 text-slate-500 transition"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+            </div>
+            
+            <div class="flex-grow max-w-md mx-6 relative">
+                <input type="text" id="globalSearch" onkeyup="debounceSearch()" placeholder="Search Ref ID, Agent, or Feedback..." 
+                       class="w-full pl-9 pr-4 py-1.5 bg-slate-100 border-none rounded text-sm focus:ring-1 focus:ring-indigo-500 focus:bg-white transition">
+                <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="exportCSV()" class="text-slate-500 hover:text-indigo-600 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded hover:bg-slate-50">
+                    <i class="fa-solid fa-download mr-1"></i> Export
+                </button>
+            </div>
+        </header>
+
+        <!-- Workspace -->
+        <div class="flex flex-grow overflow-hidden">
+            
+            <!-- Sidebar -->
+            <aside class="w-60 bg-white border-r border-slate-200 flex-none overflow-y-auto p-4 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-slate-800 text-xs tracking-wide">FILTERS</h3>
+                    <button onclick="resetFilters()" class="text-[10px] text-indigo-600 hover:underline">RESET</button>
+                </div>
+                
+                <div class="space-y-3">
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">HUB</label><select id="filterHub" class="filter-select" onchange="updateDashboard()"><option value="">All</option></select></div>
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">TEAM LEADER</label><select id="filterTL" class="filter-select" onchange="updateDashboard()"><option value="">All</option></select></div>
+                    <hr class="border-slate-100">
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">CATEGORY</label><select id="filterCategory" class="filter-select" onchange="manualFilterUpdate()"><option value="">All</option></select></div>
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">SUBJECT</label><select id="filterSubject" class="filter-select" onchange="manualFilterUpdate()"><option value="">All</option></select></div>
+                    <hr class="border-slate-100">
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">ICP</label><select id="filterICP" class="filter-select" onchange="updateDashboard()"><option value="">All</option></select></div>
+                    <div><label class="block text-[10px] font-bold text-slate-400 mb-1">LICENSE</label><select id="filterLicense" class="filter-select" onchange="updateDashboard()"><option value="">All</option></select></div>
+                </div>
+
+                <div class="mt-auto bg-slate-50 p-3 rounded text-center border border-slate-100">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Volume</p>
+                    <p class="text-xl font-bold text-slate-700" id="recordCount">0</p>
+                    <p class="text-[10px] text-slate-400 mt-1">CSAT: <span id="kpiCsat" class="text-slate-700 font-bold">0.0</span></p>
+                </div>
+            </aside>
+
+            <!-- Main Scroll Area -->
+            <main class="flex-grow overflow-y-auto p-6 bg-slate-50/50">
+                <div class="max-w-7xl mx-auto space-y-5">
+
+                    <!-- Row 1: Topic Explorer & Drivers -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 h-[380px]">
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">Topic Explorer</span>
+                                <span class="text-[10px] text-slate-400">Sunburst (Click to filter)</span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="sunburstChart" style="width:100%; height:100%;"></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">Top Drivers</span>
+                                <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">Interactive</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-box">
+                                    <canvas id="chartDrivers"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Action Items & Channels -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 h-[300px]">
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">Action Items</span>
+                                <span class="text-[10px] bg-rose-50 text-rose-700 px-2 py-0.5 rounded">Interactive</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-box">
+                                    <canvas id="chartAction"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">Channels</span>
+                                <span class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded">Interactive</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-box">
+                                    <canvas id="chartChannel"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Severity & ICP -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 h-[350px]">
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">Impact Severity</span>
+                                <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">Interactive</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-box">
+                                    <canvas id="chartSeverity"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">ICP Distribution</span>
+                                <span class="text-[10px] text-slate-400">0 vs 1</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-box">
+                                    <canvas id="chartICP"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 4: License & Hub -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 h-[350px]">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">License Entity</span></div>
+                            <div class="card-body"><div class="chart-box"><canvas id="chartLicense"></canvas></div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">Hub Volume</span></div>
+                            <div class="card-body"><div class="chart-box"><canvas id="chartHub"></canvas></div></div>
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Trend Line -->
+                    <div class="card h-[220px]">
+                        <div class="card-header py-2">
+                            <span class="card-title">Daily CSAT Trend</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-box-short">
+                                <canvas id="chartTrend"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 6: Table -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Case Explorer</span>
+                        </div>
+                        <div class="table-container">
+                            <table id="dataTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Ref #</th>
+                                        <th>CSAT</th>
+                                        <th>Driver</th>
+                                        <th>Action</th>
+                                        <th>Feedback</th>
+                                        <th>Comments</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-slate-600"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Row 7: Monthly Overview -->
+                    <div class="card h-[250px]">
+                        <div class="card-header py-2">
+                            <span class="card-title">Month-over-Month Overview</span>
+                            <span class="text-[10px] text-slate-400">Independent of month filter selector</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-box-short">
+                                <canvas id="chartMonthly"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="h-8"></div> <!-- Spacer -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // State
+        const State = {
+            allData: [], baseFilteredData: [], filteredData:[],
+            availableMonths:['All Months'], currentMonthIdx: 0,
+            selections: { driver: null, channel: null, action: null, severity: null },
+            searchQuery: "", charts: {}
+        };
+
+        // Colors
+        const Colors = {
+            drivers: '#4f46e5', // Indigo
+            action: '#0d9488', // Rose
+            channel: '#d97706', // Amber
+            license: '#0d9488', // Teal
+            active: '#1e293b', // Dark Slate
+            faded: '#e2e8f0'   // Faded
+        };
+
+        Chart.register(ChartDataLabels);
+
+        // --- ENTIRELY FICTIONAL DATA GENERATION (100% SPOOFED) ---
+        function generateFullySpoofedData() {
+            const rawData =[];
+            
+            // Dictionaries for fake data
+            const agents =["Alice Walker", "Brian Chen", "Chloe Smith", "David Miller", "Elena Rodriguez", "Frank Gallagher", "Grace Kim"];
+            const tls =["Xavier Stone", "Yolanda Harris", "Zachary Evans"];
+            const hubs =["NAMER Support", "EMEA Operations", "APAC Hub", "LATAM Center"];
+            const channels = ["Live Chat", "Email", "Phone Support", "Social Media", "In-App Form"];
+            const licenses = ["TechCorp Global (UK)", "TechCorp LLC (USA)", "TechCorp APAC Ltd", "TechCorp EU"];
+            
+            const categoryMap = {
+                "Billing":["Double charged", "Refund not received", "Invoice incorrect"],
+                "Account Access": ["Forgot password", "2FA not working", "Account locked"],
+                "Mobile App": ["App crashes on launch", "FaceID broken", "Slow performance"],
+                "Subscriptions":["Cancelation failed", "Upgrade error", "Feature missing"]
+            };
+            const categories = Object.keys(categoryMap);
+            
+            const drivers =["Product: Bug", "Product: UI/UX Confusing", "Agent: Policy Knowledge", "Agent: Empathy/Tone", "Process: Verification Delay"];
+            const severities =["Minor", "Major", "Critical"];
+            const actions =["Coaching Session", "Process Update Request", "Bug Ticket Submitted", "Refresher Training", "No Action Needed"];
+            
+            const syntheticFeedbacks =[
+                "I have been waiting for 3 days and nobody told me why it's taking so long.",
+                "The agent was polite, but the app keeps crashing every time I try to upload my document.",
+                "This is the third time I am reaching out about my billing issue. Unacceptable.",
+                "I was told I would get a refund yesterday, but nothing is showing in my bank.",
+                "Your password reset link expires too fast, I can never click it in time.",
+                "Great service, but the platform is so hard to navigate.",
+                "I just wanted to cancel my subscription and they made me go through 5 different menus.",
+                "The system charged me twice and the rep said they couldn't see it on their end."
+            ];
+
+            const syntheticComments =[
+                "Agent followed procedure, but platform latency caused user frustration. Feedback passed to Devs.",
+                "QA marked this down due to lack of empathy during the chat. Coaching scheduled.",
+                "Valid DSAT. The agent provided outdated policy information regarding refunds.",
+                "User was frustrated with the ID verification timeline, which is standard process. Agent handled it correctly.",
+                "Escalated to Tier 2 due to known bug #4912. Agent did well managing expectations.",
+                "Agent missed the opportunity to de-escalate the situation. Assigned refresher training module."
+            ];
+
+            // Generate 40 rows to meet the ">20" requirement
+            for (let i = 0; i < 40; i++) {
+                // Generate random date between Jan 1, 2026 and April 1, 2026
+                const dateObj = new Date(2026, Math.floor(Math.random() * 3), Math.floor(Math.random() * 28) + 1);
+                
+                const cat = categories[Math.floor(Math.random() * categories.length)];
+                const subs = categoryMap[cat];
+                const sub = subs[Math.floor(Math.random() * subs.length)];
+                
+                // Weight CSAT scores heavily toward 1, 2, and 3 (Since it's a DSAT board)
+                const dsatScores =[1, 1, 1, 2, 2, 3, 3, 4, 5]; 
+
+                rawData.push({
+                    "Date": `${dateObj.getMonth() + 1}/${dateObj.getDate()}/${dateObj.getFullYear()}`,
+                    "Ref. Number": `CS-260${Math.floor(Math.random() * 900) + 100}-${Math.floor(Math.random() * 9000) + 1000}`,
+                    "AH ID": `USR-${10000 + Math.floor(Math.random() * 90000)}`,
+                    "Agent": agents[Math.floor(Math.random() * agents.length)],
+                    "Team Leader": tls[Math.floor(Math.random() * tls.length)],
+                    "Hub": hubs[Math.floor(Math.random() * hubs.length)],
+                    "Channel": channels[Math.floor(Math.random() * channels.length)],
+                    "Q1 CSAT Score": dsatScores[Math.floor(Math.random() * dsatScores.length)],
+                    "Category": cat,
+                    "Subject": sub,
+                    "Is ICP": (Math.random() > 0.5 ? "1" : "0"),
+                    "License": licenses[Math.floor(Math.random() * licenses.length)],
+                    "Feedback Text": Math.random() > 0.2 ? syntheticFeedbacks[Math.floor(Math.random() * syntheticFeedbacks.length)] : "",
+                    "Flow / Rep / Product": drivers[Math.floor(Math.random() * drivers.length)],
+                    "Severity (Impact); Minor, Major, Critical": severities[Math.floor(Math.random() * severities.length)],
+                    "Action Items": actions[Math.floor(Math.random() * actions.length)],
+                    "Comments": syntheticComments[Math.floor(Math.random() * syntheticComments.length)]
+                });
+            }
+            return rawData;
+        }
+
+        // Initialize automatically using the spoofed data
+        document.addEventListener("DOMContentLoaded", () => {
+            const resultsData = generateFullySpoofedData();
+            const monthMap = new Map();
+
+            State.allData = resultsData.map(row => {
+                const d = new Date(row['Date']);
+                let mLabel = "Unknown", mVal = 0;
+                if(!isNaN(d)) {
+                    mLabel = d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+                    mVal = d.getFullYear() * 100 + d.getMonth();
+                    monthMap.set(mVal, mLabel);
+                }
+                return {
+                    ...row,
+                    _dateObj: d,
+                    _csat: parseFloat(row['Q1 CSAT Score']) || 0,
+                    _monthLabel: mLabel,
+                    _monthValue: mVal
+                };
+            }).sort((a,b) => a._dateObj - b._dateObj);
+
+            // Calculate unique months available
+            const sortedMonths = Array.from(monthMap.entries()).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
+            State.availableMonths =['All Months', ...sortedMonths];
+            
+            // Default to the latest month if available
+            State.currentMonthIdx = State.availableMonths.length > 1 ? State.availableMonths.length - 1 : 0;
+
+            populateFilters();
+            updateDashboard();
+        });
+
+
+        // Month Navigation
+        function changeMonth(dir) {
+            let newIdx = State.currentMonthIdx + dir;
+            if (newIdx < 0) newIdx = 0;
+            if (newIdx >= State.availableMonths.length) newIdx = State.availableMonths.length - 1;
+            
+            if (newIdx !== State.currentMonthIdx) {
+                State.currentMonthIdx = newIdx;
+                updateDashboard(true);
+            }
+        }
+
+        function populateFilters() {
+            const map = { 'Hub': 'filterHub', 'Team Leader': 'filterTL', 'License': 'filterLicense', 'Category': 'filterCategory', 'Subject': 'filterSubject', 'Is ICP': 'filterICP' };
+            Object.keys(map).forEach(col => {
+                const unique =[...new Set(State.allData.map(d => String(d[col]||"").trim()).filter(Boolean))].sort();
+                document.getElementById(map[col]).innerHTML = `<option value="">All</option>` + unique.map(v => `<option value="${v}">${v}</option>`).join('');
+            });
+        }
+
+        function updateDashboard(redrawSunburst = true) {
+            // Filter Logic - General Filters
+            const filters = {
+                'Hub': document.getElementById('filterHub').value,
+                'Team Leader': document.getElementById('filterTL').value,
+                'License': document.getElementById('filterLicense').value,
+                'Category': document.getElementById('filterCategory').value,
+                'Subject': document.getElementById('filterSubject').value,
+                'Is ICP': document.getElementById('filterICP').value
+            };
+            const search = State.searchQuery.toLowerCase();
+
+            // Step 1: Base filtration WITHOUT month 
+            State.baseFilteredData = State.allData.filter(row => {
+                for (const [k, v] of Object.entries(filters)) if (v && row[k] !== v) return false;
+                if (State.selections.driver && row['Flow / Rep / Product'] !== State.selections.driver) return false;
+                if (State.selections.channel && row['Channel'] !== State.selections.channel) return false;
+                if (State.selections.action && row['Action Items'] !== State.selections.action) return false;
+                if (State.selections.severity && row['Severity (Impact); Minor, Major, Critical'] !== State.selections.severity) return false;
+                if (search && !Object.values(row).some(val => String(val).toLowerCase().includes(search))) return false;
+                return true;
+            });
+
+            // Step 2: Final filtration WITH month selector
+            const currentMonth = State.availableMonths[State.currentMonthIdx];
+            document.getElementById('monthDisplay').textContent = currentMonth;
+            
+            if (currentMonth === 'All Months') {
+                State.filteredData =[...State.baseFilteredData];
+            } else {
+                State.filteredData = State.baseFilteredData.filter(r => r._monthLabel === currentMonth);
+            }
+
+            // Update UI Counters
+            document.getElementById('recordCount').textContent = State.filteredData.length;
+            const csatAvg = State.filteredData.length ? (State.filteredData.reduce((a,b)=>a+b._csat,0)/State.filteredData.length).toFixed(1) : "0.0";
+            document.getElementById('kpiCsat').textContent = csatAvg;
+
+            // Render Charts
+            if(redrawSunburst) drawSunburst();
+            
+            drawInteractiveBar('chartDrivers', 'Flow / Rep / Product', 'driver', Colors.drivers);
+            drawInteractiveBar('chartAction', 'Action Items', 'action', Colors.action);
+            drawInteractiveBar('chartChannel', 'Channel', 'channel', Colors.channel);
+            
+            drawSeverityChart();
+            drawICPChart();
+            
+            drawSimpleBar('chartLicense', 'License', Colors.license, 'y');
+            drawHubChart();
+            drawTrendChart();
+            drawMonthlyComparison();
+            renderTable();
+        }
+
+        // Charts
+        function drawSunburst() {
+            const h = {};
+            State.filteredData.forEach(r => {
+                const c = String(r['Category']||"").trim() || "Uncategorized";
+                const s = String(r['Subject']||"").trim() || "Other";
+                if(!h[c]) h[c]={}; h[c][s]=(h[c][s]||0)+1;
+            });
+            const ids=["T"], labels=["Total"], parents=[""], values=[State.filteredData.length];
+            Object.keys(h).forEach(c => {
+                let ct=0; Object.keys(h[c]).forEach(s => { ct+=h[c][s]; ids.push(`T-${c}-${s}`); labels.push(s); parents.push(`T-${c}`); values.push(h[c][s]); });
+                ids.push(`T-${c}`); labels.push(c); parents.push("T"); values.push(ct);
+            });
+            Plotly.react('sunburstChart',[{ type: "sunburst", ids, labels, parents, values, outsidetextfont: {size:12}, branchvalues: 'total' }], 
+            { margin:{l:0,r:0,b:0,t:0}, sunburstcolorway:['#4f46e5', '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b'] }, {displayModeBar: false});
+            
+            document.getElementById('sunburstChart').on('plotly_sunburstclick', d => {
+                const p = d.points[0].id.split('-');
+                document.getElementById('filterCategory').value = p[1]||"";
+                document.getElementById('filterSubject').value = p[2]||"";
+                updateDashboard(false);
+            });
+        }
+
+        function drawInteractiveBar(id, key, selKey, baseColor) {
+            const c = {}; 
+            State.filteredData.forEach(d => { 
+                const v = String(d[key]||"").trim(); 
+                if(v) c[v] = (c[v]||0) + 1; 
+            });
+            const s = Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,15);
+            const ctx = document.getElementById(id).getContext('2d');
+            if(State.charts[id]) State.charts[id].destroy();
+            
+            const selected = State.selections[selKey];
+            const bg = s.map(x => selected ? (selected === x[0] ? baseColor : Colors.faded) : baseColor);
+
+            State.charts[id] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: s.map(x=>x[0]),
+                    datasets:[{ data: s.map(x=>x[1]), backgroundColor: bg, borderRadius: 3 }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false, 
+                    plugins: {
+                        legend:{display:false},
+                        datalabels: { color: 'white', anchor: 'center', align: 'center', font: {weight:'bold', size:10} }
+                    },
+                    scales: {x:{display:false}, y:{grid:{display:false}}},
+                    onClick: (e, el) => {
+                        if(el.length){
+                            const l = s[el[0].index][0];
+                            State.selections[selKey] = (State.selections[selKey]===l)?null:l;
+                            updateDashboard(true);
+                        }
+                    }
+                }
+            });
+        }
+
+        function drawSeverityChart() {
+            const c={}; 
+            State.filteredData.forEach(d => { 
+                const v = String(d['Severity (Impact); Minor, Major, Critical']||"").trim(); 
+                if(v) c[v] = (c[v]||0)+1; 
+            });
+            const l=Object.keys(c), d=Object.values(c);
+            const sel = State.selections.severity;
+            
+            const sevColors = {'Critical': '#f43f5e', 'Major': '#f59e0b', 'Minor': '#3b82f6'};
+            
+            const bg = l.map(lbl => {
+                if(sel && lbl !== sel) return '#f1f5f9';
+                return sevColors[lbl] || '#cbd5e1';
+            });
+
+            const ctx = document.getElementById('chartSeverity').getContext('2d');
+            if(State.charts.sev) State.charts.sev.destroy();
+            State.charts.sev = new Chart(ctx, {
+                type: 'doughnut', data: { labels:l, datasets:[{data:d, backgroundColor:bg, borderWidth:0}] },
+                options: {
+                    responsive:true, maintainAspectRatio:false, 
+                    plugins:{
+                        legend:{position:'right', labels:{boxWidth:8}},
+                        datalabels: { color: '#1e293b', font: {weight:'bold'}, formatter: (val) => val }
+                    },
+                    onClick: (e, el) => { if(el.length) { const lbl=l[el[0].index]; State.selections.severity=(State.selections.severity===lbl)?null:lbl; updateDashboard(true); }}
+                }
+            });
+        }
+
+        function drawICPChart() {
+            let icp0 = 0, icp1 = 0;
+            State.filteredData.forEach(d => { 
+                const v = String(d['Is ICP']||"").trim(); 
+                if(v === "0") icp0++; 
+                else if(v === "1") icp1++; 
+            });
+            
+            const ctx = document.getElementById('chartICP').getContext('2d');
+            if(State.charts.icp) State.charts.icp.destroy();
+            State.charts.icp = new Chart(ctx, {
+                type: 'doughnut', data: { labels:["0","1"], datasets:[{data:[icp0, icp1], backgroundColor:['#94a3b8', '#4f46e5']}] },
+                options: { 
+                    responsive:true, maintainAspectRatio:false, 
+                    plugins:{
+                        legend:{position:'right'},
+                        datalabels: { display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0, color: 'white', font:{weight:'bold'} }
+                    } 
+                }
+            });
+        }
+
+        function drawSimpleBar(id, key, col, axis) {
+            const c={}; 
+            State.filteredData.forEach(d => { 
+                const v = String(d[key]||"").trim(); 
+                if(v) c[v]=(c[v]||0)+1; 
+            });
+            const s=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+            const ctx = document.getElementById(id).getContext('2d');
+            if(State.charts[id]) State.charts[id].destroy();
+            State.charts[id] = new Chart(ctx, {
+                type: 'bar', data: { labels:s.map(x=>x[0]), datasets:[{data:s.map(x=>x[1]), backgroundColor:col, borderRadius:3}] },
+                options: { 
+                    indexAxis: axis, responsive:true, maintainAspectRatio:false, 
+                    plugins:{
+                        legend:{display:false},
+                        datalabels: { color: 'white', font: {weight:'bold'} }
+                    }, 
+                    scales:{x:{display:false}, y:{grid:{display:false}}} 
+                }
+            });
+        }
+
+        function drawHubChart() {
+            const c={}; 
+            State.filteredData.forEach(d => { 
+                const v = String(d['Hub']||"").trim(); 
+                if(v) c[v] = (c[v]||0) + 1; 
+            });
+            const s=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,15);
+            const ctx = document.getElementById('chartHub').getContext('2d');
+            if(State.charts.hub) State.charts.hub.destroy();
+            State.charts.hub = new Chart(ctx, {
+                type: 'bar', data: { labels:s.map(x=>x[0]), datasets:[{data:s.map(x=>x[1]), backgroundColor:'#10b981', borderRadius:3}] },
+                options: { 
+                    responsive:true, maintainAspectRatio:false, 
+                    plugins:{
+                        legend:{display:false},
+                        datalabels: { display: false } 
+                    }, 
+                    scales:{x:{ticks:{autoSkip:false, maxRotation:45, minRotation:0}}, y:{grid:{display:false}}} 
+                }
+            });
+        }
+
+        function drawTrendChart() {
+            const stats = {};
+            State.filteredData.forEach(d => {
+                if(!stats[d['Date']]) stats[d['Date']] = {s:0, c:0, d:d._dateObj};
+                stats[d['Date']].s += d._csat; stats[d['Date']].c++;
+            });
+            const pts = Object.values(stats).sort((a,b)=>a.d-b.d).map(o => ({ x:o.d, y:(o.s/o.c).toFixed(2) }));
+            const ctx = document.getElementById('chartTrend').getContext('2d');
+            if(State.charts.trend) State.charts.trend.destroy();
+            State.charts.trend = new Chart(ctx, {
+                type: 'line', data: { datasets:[{ data:pts, borderColor: Colors.drivers, backgroundColor: 'rgba(79, 70, 229, 0.1)', fill:true, tension:0.3, pointRadius:2 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}, datalabels:{display:false}},
+                    scales: { x: {type:'time', time:{unit:'day'}, grid:{display:false}}, y: {min:1, max:5, grid:{color:'#f1f5f9'}} }
+                }
+            });
+        }
+
+        function drawMonthlyComparison() {
+            const stats = {};
+            State.availableMonths.forEach(m => {
+                if (m !== 'All Months') stats[m] = { vol: 0, csatSum: 0 };
+            });
+            
+            State.baseFilteredData.forEach(d => {
+                if(stats[d._monthLabel]) {
+                    stats[d._monthLabel].vol++;
+                    stats[d._monthLabel].csatSum += d._csat;
+                }
+            });
+
+            const labels = [];
+            const volData =[];
+            const csatData =[];
+
+            State.availableMonths.forEach(m => {
+                if (m !== 'All Months') {
+                    labels.push(m);
+                    const v = stats[m].vol;
+                    volData.push(v);
+                    csatData.push(v > 0 ? (stats[m].csatSum / v).toFixed(2) : null);
+                }
+            });
+
+            const ctx = document.getElementById('chartMonthly').getContext('2d');
+            if(State.charts.monthly) State.charts.monthly.destroy();
+            State.charts.monthly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets:[
+                        {
+                            label: 'Total Volume',
+                            type: 'bar',
+                            data: volData,
+                            backgroundColor: '#94a3b8',
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Average CSAT',
+                            type: 'line',
+                            data: csatData,
+                            borderColor: '#4f46e5',
+                            backgroundColor: '#4f46e5',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        datalabels: { display: false }
+                    },
+                    scales: {
+                        x: { grid: {display: false} },
+                        y: { type: 'linear', display: true, position: 'left', title: {display:true, text:'Volume', font:{size:10}} },
+                        y1: { type: 'linear', display: true, position: 'right', min: 1, max: 5, grid: {drawOnChartArea: false}, title: {display:true, text:'CSAT', font:{size:10}} }
+                    }
+                }
+            });
+        }
+
+        function renderTable() {
+            const tb = document.querySelector('#dataTable tbody'); tb.innerHTML="";
+            State.filteredData.slice(0,100).forEach(r => {
+                const tr = document.createElement('tr');
+                tr.onclick = () => openModal(r);
+                const fb = (r['Feedback Text']||"").substring(0,60) + ((r['Feedback Text']||"").length > 60 ? "..." : "");
+                const cm = (r['Comments']||"").substring(0,40) + ((r['Comments']||"").length > 40 ? "..." : "");
+                const csatCls = r._csat < 3 ? 'text-rose-600 font-bold' : 'text-slate-600';
+                tr.innerHTML = `
+                    <td class="text-xs text-slate-500 whitespace-nowrap">${r['Date']}</td>
+                    <td class="text-xs font-mono text-indigo-600">${r['Ref. Number']}</td>
+                    <td class="${csatCls} text-xs">${r._csat}</td>
+                    <td class="text-xs truncate max-w-[100px]">${r['Flow / Rep / Product']||'-'}</td>
+                    <td class="text-xs truncate max-w-[100px]">${r['Action Items']||'-'}</td>
+                    <td class="text-xs italic text-slate-500 truncate max-w-[200px]">${fb||'-'}</td>
+                    <td class="text-xs text-slate-400 truncate max-w-[150px] border-l border-slate-100 pl-2 bg-slate-50/50">${cm||'-'}</td>
+                `;
+                tb.appendChild(tr);
+            });
+        }
+
+        // Modal
+        function openModal(r) {['Ref. Number','Date','Agent','Hub','License','Flow / Rep / Product','Action Items','Severity (Impact); Minor, Major, Critical','Channel','Feedback Text','Comments'].forEach(k => {
+                const el = document.getElementById('modal'+(k.split(' ')[0].replace('.','').replace('/','').replace('(','')));
+                if(el) el.textContent = r[k] || "-";
+            });
+            document.getElementById('modalCat').textContent = (r['Category']||"") + " / " + (r['Subject']||"");
+            document.getElementById('caseModal').classList.remove('d-none');
+        }
+        function closeModal() { document.getElementById('caseModal').classList.add('d-none'); }
+        function manualFilterUpdate() { updateDashboard(false); }
+        function resetFilters() { document.querySelectorAll('select').forEach(s=>s.value=""); document.getElementById('globalSearch').value=""; State.selections={driver:null,channel:null,action:null,severity:null}; updateDashboard(true); }
+        let dbT; function debounceSearch() { clearTimeout(dbT); dbT=setTimeout(()=>{ State.searchQuery=document.getElementById('globalSearch').value; updateDashboard(false); },300); }
+        function exportCSV() { 
+            const blob = new Blob([Papa.unparse(State.filteredData)], {type:'text/csv;charset=utf-8;'});
+            const link=document.createElement("a"); link.href=URL.createObjectURL(blob); link.download="quality_insights_mock.csv"; link.click(); 
+        }
+    </script>
+</body>
+</html>
+```
